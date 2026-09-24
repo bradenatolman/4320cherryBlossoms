@@ -1,4 +1,4 @@
-this is a report
+this is a report, one page. (how does one find out page size with markdown?)
 
 ### Problem and motivation
 
