@@ -1,36 +1,24 @@
 # AI Usage Summary
 
-I used AI throughout this project as a programming and documentation
-assistant. AI helped me identify climate features that could affect
-Kyoto's cherry blossom date, including March temperature, ENSO, and CO₂ growth. It also helped explain the
-variables, recommend ways to join the datasets by year, and suggest
-machine-learning methods and evaluation metrics.
+AI was used as a programming and documentation assistant throughout this
+project. It helped identify potentially useful climate variables, explain
+the datasets, clean and join files by `Year`, and recommend machine
+learning models and evaluation metrics.
 
-Representative prompts and interactions included:
+AI also helped identify possible data leakage. As a result, the
+twenty-year blossom average was excluded from modeling because it uses
+neighboring target values. TSI was also excluded because it was not
+necessary for the final model.
 
-- Asking which variables from each dataset could be used to predict
-  cherry blossom timing.
-- Asking how to clean NOAA files and join all datasets using `Year`.
-- Asking how to handle missing values and avoid data leakage.
-- Asking for documentation describing each feature and whether it should
-  be kept for modeling.
-- Asking how to interpret a data file that used 365-day increments.
+I used AI to compare missing-data strategies and selected a conservative
+approach. The data was split chronologically, missing values were
+imputed using training-set medians, and missingness indicators were
+included where appropriate. These steps helped prevent information from
+the test period from entering the training process.
 
-AI-generated work was reviewed and modified rather than used without
-checking. I corrected column names, adjusted file paths, clarified the
-target variable, and changed the feature table to include whether each
-field is kept for modeling and why. I also rejected or limited some
-suggestions when they could introduce data leakage, such as using the
-twenty-year blossom average or reconstructed temperature as a primary
-predictor.
-
-AI suggested total solar irradiance as a possible feature. However, it
-was difficult to find a TSI dataset covering the necessary years, and
-the available data did not appear likely to have as strong a direct
-effect on blossom timing as local temperature. After checking this
-conclusion with another large language model, I excluded TSI as a feature rather than including it as an optional or exploratory feature.
-
-Overall, AI helped with brainstorming, code structure, data
-preprocessing, feature documentation, and report writing. I remained
-responsible for checking the data, deciding which features were
-appropriate, and revising the generated material for accuracy.
+AI was also used to simplify the notebook and improve the presentation of
+model results. After comparing the models, I determined that the Kyoto
+weather data from January through March was more useful than the original
+ENSO, CO₂, and sparse temperature features. I reviewed and modified the
+AI-generated code, checked the column names and file paths, and made the
+final decisions about preprocessing, features, and model evaluation.

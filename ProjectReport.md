@@ -80,6 +80,21 @@ reconstructed temperature for an observed measurement. The uncertainty
 columns `CGR_L`, `CGR_U`, and `dTSI_sigma` can be used in a separate
 uncertainty-analysis model.
 
+### Pipeline A preprocessing
+
+The initial preprocessing pipeline excludes `tempobs` because 716 of 837
+rows (85.5%) are missing that measurement. The model keeps `Year`, `ensoi`,
+`ensovar`, and `CGR`. Missing values in the three climate predictors are
+replaced with medians calculated from the earlier training years. A separate
+missingness indicator is added for `tempobs`, `ensoi`, `ensovar`, and `CGR`,
+so the model can distinguish an observed value from an imputed value and can
+learn whether data availability itself is informative.
+
+The data are sorted by `Year` and split chronologically: earlier years are
+used for training and later years for testing. The imputer is fitted only on
+the training portion before it transforms the test portion, preventing
+future information from leaking into model evaluation.
+
 ## Modeling approach
 
 The data will be sorted chronologically. Earlier years will be used for
