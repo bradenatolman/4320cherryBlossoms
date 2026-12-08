@@ -1,62 +1,25 @@
-# Predicting Kyoto's Peak Cherry Blossom Date
+Braden Tolman | David Templeton
 
-## Project goal
+### Problem and motivation
+The goal of this project is to predict the day of the year when cherry trees reach peak blossom in Kyoto, Japan. This could help someone decide when to visit Kyoto if they can only travel for one day. The target variable is blossom_day, the day of the year of peak cherry blossom.
 
-This project predicts the day of the year when Kyoto's cherry blossoms reach
-peak bloom, using the Aono record from 812 to 2025. Accurate forecasts could
-help visitors plan a trip, but the useful forecast must rely only on
-information available before the bloom. Peak bloom is recorded as
-`blossom_day`; the 20-year average is excluded because it incorporates
-neighboring target dates and could leak information.
+### System/design overview
+The datasets were loaded, cleaned, and joined using the calendar year as the common key. NOAA metadata rows beginning with `#` were ignored, and missing-value codes such as `-999.9` and `NA` were converted to missing values. The twenty-year average was not used as the target because it is calculated from neighboring years and could cause data leakage.
 
-## Data and methods
+### How AI coding tools were used
+We used AI in most parts of the project. An initial hurdle to overcome was data acquisition. We used AI to search for data and eventually found a Japanese national weather page. It was entirely in Japanese so we used AI to translate and help navigate the page so we could figure out how to get the data that we wanted. We also used AI in the validation of our data and models. We got lots of data with lots of features and found after evaluation that not all of the features were useful and just added noise. This allowed us to cut back the dimensionality of our data and have a simpler model.
 
-The notebook joins blossom observations and climate records by calendar
-year, then adds Kyoto weather observations. The joined historical series
-contains 837 years, while the monthly Kyoto weather record covers 141 years.
-Weather features include January, February, and March temperatures, as well
-as January-to-March precipitation, sunlight, and humidity. The climate-index
-comparison uses year, observed March temperature, ENSO, and CO₂ growth rate.
-Observed March temperature is sparse across the full record, so this model is
-limited to years with available inputs.
+### Results and evaluation
+We found the most important features were as follows:
+year: Calendar year used to join the datasets captures long-term historical and climate trends.
+tempobs: Instrumentally observed Kyoto March temperature, more directly measured modern temperature.
+Ensoi: Annual El Niño/Southern Oscillation index, represents tropical Pacific climate variability that may influence Japan's temperature.
+Ensovar: Smoothed ENSO variance, represents changes in ENSO variability and amplitude.
+CGR: Reconstructed annual atmospheric CO₂ growth rate, represents year-to-year changes in the global carbon cycle.
+Using these features we found that we could predict the blossoming day to within 15 days of accuracy. This is good, but still leaves significant room for improvement when trying to plan a trip to Japan.
 
-All models use Ridge regression with median imputation and standardization.
-For an initial comparison, the models use the same 118 years (1881–2002),
-training on 1881–1978 and testing on 1979–2002. The climate-index model
-achieves 2.70 days MAE, while the monthly Kyoto-weather model achieves 1.94
-days. Removing observed March temperature raises the climate model's error,
-showing that most of its predictive value comes from that temperature
-measurement rather than ENSO or CO₂. On the 1997–2025 holdout, monthly
-weather has a 1.62-day MAE, but that recent interval is easier to predict and
-should not be treated as the main estimate of future performance.
+### Limitations and lessons learned
+We found that having data wasn’t as good as having good data. This was so important. The accuracy of the input data increased the accuracy of the output data. There’s very little you can do to compensate for bad data.
 
-The main comparison uses rolling-origin evaluation from 1921 through 2025.
-Each ten-year prediction window is trained only on earlier years, with
-settings selected by time-ordered cross-validation within the training data.
-This tests both monthly weather and two daily-temperature approaches:
-averaged temperature blocks and accumulated growing degree-days. The
-degree-day model summarizes warmth above a base temperature from a selected
-start date, with these settings tuned using training data only.
-
-## Results and conclusions
-
-Across the rolling-origin period, mean absolute error (MAE, in days) is 5.34
-for the mean baseline, 2.48 for the monthly Kyoto-weather model, 2.13 for
-monthly temperature alone, and 1.98 for both daily block temperatures and
-degree-days. Averaging the two daily models lowers MAE to 1.90 days.
-However, the daily models are statistically indistinguishable from one
-another in the block-bootstrap comparison. The average's improvement over
-the monthly model is clearer; its smaller gain over either daily model is
-within uncertainty. Degree-days are therefore an attractive simpler model,
-not a proven winner over daily blocks.
-
-Forecast timing matters: degree-day MAE is 2.84 days using weather only
-through March 20, versus 1.98 through March 31. March 20 is the strictly
-leak-free cutoff because historical blossoms have occurred as early as
-March 25; later cutoffs can include post-bloom weather for some years.
-Consequently, a practical early forecast should report the cutoff date and
-accept greater uncertainty. Results are limited by the 141-year weather
-record, the changing difficulty of different eras, and uncertainty among
-closely scoring models. Overall, daily temperature patterns predict peak
-bloom better than broad climate indices, but a roughly two-to-three-day
-error is a more realistic expectation than the best recent holdout score.
+### GitHub link to your project
+https://github.com/bradenatolman/4320cherryBlossoms
