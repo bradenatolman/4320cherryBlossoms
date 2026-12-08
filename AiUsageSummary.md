@@ -1,36 +1,53 @@
 # AI Usage Summary
 
-I used AI throughout this project as a programming and documentation
-assistant. AI helped me identify climate features that could affect
-Kyoto's cherry blossom date, including March temperature, ENSO, and CO₂ growth. It also helped explain the
-variables, recommend ways to join the datasets by year, and suggest
-machine-learning methods and evaluation metrics.
+AI was used as a programming, research, and writing assistant during this
+project. It helped explore climate data that might explain Kyoto's peak
+cherry blossom date, interpret dataset fields, and develop code to clean and
+join the blossom and climate records by year. It also helped compare
+candidate predictors, structure notebook experiments, and present evaluation
+results. The final notebook and this summary were reviewed against the
+available data and executed outputs; AI suggestions were not treated as
+authoritative results.
 
-Representative prompts and interactions included:
+One important contribution was helping identify risks in the modeling
+design. The 20-year average blossom date was excluded because it uses
+neighboring target observations. The reconstructed Kyoto temperature was
+treated cautiously because it may not be independent of historical
+flowering observations. The notebook also distinguishes a model that uses
+available climate indices from one using Kyoto's local weather, rather than
+assuming every proposed feature is useful. Ablation results showed that
+observed March temperature accounts for most of the climate-index model's
+skill, while ENSO and CO₂ growth rate add little in that comparison.
 
-- Asking which variables from each dataset could be used to predict
-  cherry blossom timing.
-- Asking how to clean NOAA files and join all datasets using `Year`.
-- Asking how to handle missing values and avoid data leakage.
-- Asking for documentation describing each feature and whether it should
-  be kept for modeling.
-- Asking how to interpret a data file that used 365-day increments.
+AI assistance supported iteration from monthly features to daily
+temperature summaries. The notebook compares averages over daily blocks
+with a growing-degree-day feature, which estimates accumulated warmth above
+a base temperature. It also helped frame a more reliable evaluation:
+chronological training and testing, time-ordered tuning, and rolling-origin
+prediction windows. These choices matter because randomly mixing years or
+tuning on the years being evaluated could make historical performance look
+better than a real forecast. The notebook reports a recent 1997–2025
+holdout, but the rolling-origin results are emphasized because they cover
+more historical periods and expose differences in prediction difficulty.
 
-AI-generated work was reviewed and modified rather than used without
-checking. I corrected column names, adjusted file paths, clarified the
-target variable, and changed the feature table to include whether each
-field is kept for modeling and why. I also rejected or limited some
-suggestions when they could introduce data leakage, such as using the
-twenty-year blossom average or reconstructed temperature as a primary
-predictor.
+AI also helped explain metrics and communicate their meaning. The project
+uses mean absolute error in days as the most direct measure of forecast
+error, alongside RMSE and R-squared in the initial comparison. A
+block-bootstrap comparison helps show whether small differences between
+daily models are persuasive. The results indicate that daily temperature
+models outperform the monthly and broad-index approaches in the rolling
+evaluation, but that the two daily models are too close to declare a clear
+winner. AI-assisted interpretation also drew attention to forecast timing:
+weather through March 31 is more predictive, but may include observations
+after early historical blooms. A March 20 cutoff avoids that particular
+leakage at the cost of higher error.
 
-AI suggested total solar irradiance as a possible feature. However, it
-was difficult to find a TSI dataset covering the necessary years, and
-the available data did not appear likely to have as strong a direct
-effect on blossom timing as local temperature. After checking this
-conclusion with another large language model, I excluded TSI as a feature rather than including it as an optional or exploratory feature.
-
-Overall, AI helped with brainstorming, code structure, data
-preprocessing, feature documentation, and report writing. I remained
-responsible for checking the data, deciding which features were
-appropriate, and revising the generated material for accuracy.
+The project author remained responsible for choosing the target, checking
+feature availability and data coverage, running the notebook, assessing
+model outputs, and deciding which conclusions were justified. AI-generated
+code and interpretations were subject to review and verification. The
+reported results are the notebook's computed outputs, not estimates
+invented by AI. AI was useful for accelerating exploration and improving
+clarity, while careful validation and human judgment remained necessary,
+especially for leakage, chronological evaluation, and communicating
+uncertainty.
