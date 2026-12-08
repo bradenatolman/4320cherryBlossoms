@@ -1,139 +1,62 @@
-# Kyoto Cherry Blossom Prediction
+# Predicting Kyoto's Peak Cherry Blossom Date
 
-## Problem and motivation
+## Project goal
 
-The goal of this project is to predict the day of the year when cherry
-trees reach peak blossom in Kyoto, Japan. This could help someone decide
-when to visit Kyoto if they can only travel for one day.
+This project predicts the day of the year when Kyoto's cherry blossoms reach
+peak bloom, using the Aono record from 812 to 2025. Accurate forecasts could
+help visitors plan a trip, but the useful forecast must rely only on
+information available before the bloom. Peak bloom is recorded as
+`blossom_day`; the 20-year average is excluded because it incorporates
+neighboring target dates and could leak information.
 
-The target variable is `blossom_day`, the day of the year of peak cherry
-blossom. The twenty-year average was not used as the target because it is
-calculated from neighboring years and could cause data leakage.
+## Data and methods
 
-## System design overview
+The notebook joins blossom observations and climate records by calendar
+year, then adds Kyoto weather observations. The joined historical series
+contains 837 years, while the monthly Kyoto weather record covers 141 years.
+Weather features include January, February, and March temperatures, as well
+as January-to-March precipitation, sunlight, and humidity. The climate-index
+comparison uses year, observed March temperature, ENSO, and CO₂ growth rate.
+Observed March temperature is sparse across the full record, so this model is
+limited to years with available inputs.
 
-The datasets were loaded, cleaned, and joined using the calendar year as
-the common key. NOAA metadata rows beginning with `#` were ignored, and
-missing-value codes such as `-999.9` and `NA` were converted to missing
-values.
+All models use Ridge regression with median imputation and standardization.
+For an initial comparison, the models use the same 118 years (1881–2002),
+training on 1881–1978 and testing on 1979–2002. The climate-index model
+achieves 2.70 days MAE, while the monthly Kyoto-weather model achieves 1.94
+days. Removing observed March temperature raises the climate model's error,
+showing that most of its predictive value comes from that temperature
+measurement rather than ENSO or CO₂. On the 1997–2025 holdout, monthly
+weather has a 1.62-day MAE, but that recent interval is easier to predict and
+should not be treated as the main estimate of future performance.
 
-The resulting database is saved as:
+The main comparison uses rolling-origin evaluation from 1921 through 2025.
+Each ten-year prediction window is trained only on earlier years, with
+settings selected by time-ordered cross-validation within the training data.
+This tests both monthly weather and two daily-temperature approaches:
+averaged temperature blocks and accumulated growing degree-days. The
+degree-day model summarizes warmth above a base temperature from a selected
+start date, with these settings tuned using training data only.
 
-- `combined_cherry_blossom_database.csv`
-- `cherry_blossom_model_data.csv`
+## Results and conclusions
 
-The first file preserves all blossom-observation years. The second file
-contains only rows with a known blossom date and is used for modeling.
+Across the rolling-origin period, mean absolute error (MAE, in days) is 5.34
+for the mean baseline, 2.48 for the monthly Kyoto-weather model, 2.13 for
+monthly temperature alone, and 1.98 for both daily block temperatures and
+degree-days. Averaging the two daily models lowers MAE to 1.90 days.
+However, the daily models are statistically indistinguishable from one
+another in the block-bootstrap comparison. The average's improvement over
+the monthly model is clearer; its smaller gain over either daily model is
+within uncertainty. Degree-days are therefore an attractive simpler model,
+not a proven winner over daily blocks.
 
-## Features and their relationships to blossom date
-
-| Feature | Description | Expected relationship |
-|---|---|---|
-| `kyoto_march_temp` | Kyoto March mean temperature, using the reconstruction or observed temperature | Warmer spring temperatures generally cause earlier blossoming, so blossom DOY should decrease |
-| `temprec` | Reconstructed Kyoto March temperature | Historical temperature estimate; useful for historical analysis but may not be independent of flowering observations |
-| `tempobs` | Instrumentally observed Kyoto March temperature | More directly measured modern temperature |
-| `ensoi` | Annual El Niño/Southern Oscillation index | Represents tropical Pacific climate variability that may influence Japan's temperature |
-| `ensovar` | Smoothed ENSO variance | Represents changes in ENSO variability and amplitude |
-| `CGR` | Reconstructed annual atmospheric CO₂ growth rate | Represents year-to-year changes in the global carbon cycle |
-| `CGR_L`, `CGR_U` | Lower and upper 95% confidence bounds for CO₂ growth rate | Describe uncertainty in the CO₂ reconstruction |
-| `dTSI` | Change in total solar irradiance, if available | Represents changes in incoming solar energy |
-| `dTSI_sigma` | Uncertainty associated with total solar irradiance | Measures uncertainty in the solar reconstruction |
-| `Year` | Calendar year used to join the datasets | Captures long-term historical and climate trends |
-
-The TSI dataset is optional because it was not included in the current
-project files. Its `YearBP` values must be converted using:
-
-`Year = 1950 - YearBP`
-
-## Features and modeling decisions
-
-The following table documents every field in the combined database and
-whether it is used as a machine-learning feature.
-
-| Feature | Description | Kept for modeling? | Reason |
-|---|---|---:|---|
-| `Year` | Calendar year used to join the datasets | Yes, with caution | Captures long-term trends, but may cause the model to learn historical time rather than climate relationships |
-| `blossom_day` | Observed day of peak cherry blossom | No; target variable | This is the value the model is designed to predict |
-| `blossom_day_20yr` | Twenty-year average blossom date | No | It is calculated from neighboring years and could cause data leakage |
-| `kyoto_march_temp` | Kyoto March temperature, combining reconstructed and observed values | Yes | Warmer March temperatures are expected to cause earlier blossoming |
-| `temprec` | Reconstructed Kyoto March temperature | No in the primary model | It may be related to the historical blossom observations and could introduce information leakage |
-| `tempobs` | Instrumentally observed Kyoto March temperature | Yes when available | It is independently measured and has a scientifically plausible relationship with blossom timing |
-| `ensoi` | Annual El Niño/Southern Oscillation index | Yes | ENSO can influence Japanese temperature and weather patterns |
-| `ensovar` | ENSO variability or variance | Yes | Changes in ENSO variability may affect seasonal climate conditions |
-| `CGR` | Reconstructed annual atmospheric CO₂ growth rate | Yes, exploratory | It represents large-scale environmental change, although its direct relationship with blossom timing may be weak |
-| `CGR_L` | Lower confidence bound for CO₂ growth rate | No in the primary model | It describes reconstruction uncertainty rather than an independent climate signal |
-| `CGR_U` | Upper confidence bound for CO₂ growth rate | No in the primary model | It describes reconstruction uncertainty rather than an independent climate signal |
-
-The primary modeling feature set is therefore:
-
-```text
-Year
-tempobs
-ensoi
-ensovar
-CGR
-```
-
-`kyoto_march_temp` may be used in a separate comparison model, but it
-should not be used in the strict primary model when it substitutes a
-reconstructed temperature for an observed measurement. The uncertainty
-columns `CGR_L`, `CGR_U`, and `dTSI_sigma` can be used in a separate
-uncertainty-analysis model.
-
-### Pipeline A preprocessing
-
-The initial preprocessing pipeline excludes `tempobs` because 716 of 837
-rows (85.5%) are missing that measurement. The model keeps `Year`, `ensoi`,
-`ensovar`, and `CGR`. Missing values in the three climate predictors are
-replaced with medians calculated from the earlier training years. A separate
-missingness indicator is added for `tempobs`, `ensoi`, `ensovar`, and `CGR`,
-so the model can distinguish an observed value from an imputed value and can
-learn whether data availability itself is informative.
-
-The data are sorted by `Year` and split chronologically: earlier years are
-used for training and later years for testing. The imputer is fitted only on
-the training portion before it transforms the test portion, preventing
-future information from leaking into model evaluation.
-
-## Modeling approach
-
-The data will be sorted chronologically. Earlier years will be used for
-training and later years for testing so that future information does not
-leak into the past. Models will be evaluated using mean absolute error
-(MAE), root mean squared error (RMSE), and R-squared.
-
-A simple mean-date model will provide a baseline. This will be compared
-with linear regression, Ridge regression, Random Forest, and gradient
-boosting models.
-
-## How AI was used
-
-AI assistance was used to identify relevant climate datasets, explain
-their variables, write data-cleaning and joining code, and suggest
-appropriate machine-learning evaluation methods.
-
-## Results and evaluation
-
-Results will report the model's MAE in days. An error of two days means
-that the predicted blossom date differs from the observed date by an
-average of approximately two days.
-
-## Limitations and lessons learned
-
-The blossom observations are irregular before the modern period, so the
-database does not contain a complete observation for every year. Several
-climate variables are reconstructions and contain uncertainty.
-
-The reconstructed Kyoto temperature may be related to historical
-flowering observations, so using it as a predictor can introduce
-information leakage. A stricter predictive model should use only
-independent temperature observations or climate data available before
-the blossom date.
-
-For a real travel-planning prediction, predictor variables must also be
-available before the prediction is made. Same-year March temperature
-should not be used if the prediction is supposed to occur before March.
-
-## Link to GitHub
-
-Add the project repository URL here.
+Forecast timing matters: degree-day MAE is 2.84 days using weather only
+through March 20, versus 1.98 through March 31. March 20 is the strictly
+leak-free cutoff because historical blossoms have occurred as early as
+March 25; later cutoffs can include post-bloom weather for some years.
+Consequently, a practical early forecast should report the cutoff date and
+accept greater uncertainty. Results are limited by the 141-year weather
+record, the changing difficulty of different eras, and uncertainty among
+closely scoring models. Overall, daily temperature patterns predict peak
+bloom better than broad climate indices, but a roughly two-to-three-day
+error is a more realistic expectation than the best recent holdout score.
